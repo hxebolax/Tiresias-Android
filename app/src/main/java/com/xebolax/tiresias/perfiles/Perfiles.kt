@@ -34,6 +34,8 @@ class Perfiles(contexto: Context, private val lector: Lector? = null) {
 		val puntuacion: String? = null,
 		val verbosidad: String? = null,
 		val ecoTeclado: String? = null,
+		/** Recorrer también lo que la app marca como no importante para la accesibilidad (campos que no salían en la app de un banco). */
+		val verEscondido: Boolean = false,
 	)
 
 	private val porApp = HashMap<String, PerfilApp>()
@@ -70,6 +72,7 @@ class Perfiles(contexto: Context, private val lector: Lector? = null) {
 						puntuacion = o.optString("puntuacion").ifBlank { null },
 						verbosidad = o.optString("verbosidad").ifBlank { null },
 						ecoTeclado = o.optString("eco").ifBlank { null },
+						verEscondido = o.optBoolean("escondido", false),
 					)
 				}
 			}
@@ -95,7 +98,8 @@ class Perfiles(contexto: Context, private val lector: Lector? = null) {
 					.put("velocidad", perfil.velocidad ?: 0)
 					.put("puntuacion", perfil.puntuacion.orEmpty())
 					.put("verbosidad", perfil.verbosidad.orEmpty())
-					.put("eco", perfil.ecoTeclado.orEmpty()))
+					.put("eco", perfil.ecoTeclado.orEmpty())
+					.put("escondido", perfil.verEscondido))
 			}
 			val nombres = JSONObject()
 			for ((n, mapa) in conNombre) nombres.put(n, JSONObject(mapa))
@@ -176,6 +180,9 @@ class Perfiles(contexto: Context, private val lector: Lector? = null) {
 
 	/** El eco del teclado del perfil de la app, o null para el general. */
 	fun ecoTeclado(): String? = deAhora { it.ecoTeclado }
+
+	/** Si en [paquete] se recorre también lo que la app esconde a los lectores. */
+	fun verEscondido(paquete: String?): Boolean = paquete?.let { deApp(it) }?.verEscondido == true
 
 	// --- Perfiles con nombre ----------------------------------------------------------------
 

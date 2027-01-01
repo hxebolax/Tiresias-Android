@@ -96,6 +96,9 @@
 	</string-array>
 	<string name="aj_eco">Eco del teclado</string>
 
+	<string name="aj_decir_contrasenas">Decir lo que escribes en las contraseñas y el PIN</string>
+	<string name="aj_decir_contrasenas_res">En voz alta, cada letra o número, si el campo lo enseña al escribirlo. Mejor con auriculares. Apagado, dice «punto» salvo que el móvil muestre las contraseñas al escribir</string>
+
 	<string name="aj_recordar_foco">Volver a donde estaba</string>
 	<string name="aj_recordar_foco_res">Al volver a una pantalla (también con Atrás), el foco vuelve al elemento en el que estabas</string>
 	<string name="aj_dar_vuelta">Dar la vuelta al final</string>

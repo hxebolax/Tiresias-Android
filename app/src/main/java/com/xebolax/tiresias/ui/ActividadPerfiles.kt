@@ -92,6 +92,7 @@ class ActividadPerfiles : ActividadBase() {
 		perfil.puntuacion?.let { getString(R.string.aj_puntuacion) },
 		perfil.verbosidad?.let { getString(R.string.aj_verbosidad) },
 		perfil.ecoTeclado?.let { getString(R.string.aj_eco) },
+		if (perfil.verEscondido) getString(R.string.perf_escondido) else null,
 		perfil.gestos.takeIf { it.isNotEmpty() }?.let { resources.getQuantityString(R.plurals.perf_gestos, it.size, it.size) },
 	).joinToString(", ").ifEmpty { getString(R.string.perf_sin_cambios) }
 
@@ -141,6 +142,11 @@ class ActividadPerfiles : ActividadBase() {
 					ponerApp(paquete, actual.copy(ecoTeclado = valores[i]))
 					construir()
 				}
+			},
+			getString(if (actual.verEscondido) R.string.perf_app_escondido_si else R.string.perf_app_escondido_no) to {
+				ponerApp(paquete, actual.copy(verEscondido = !actual.verEscondido).takeIf { it != Perfiles.PerfilApp() })
+				avisar(getString(if (actual.verEscondido) R.string.perf_app_escondido_quitado else R.string.perf_app_escondido_puesto, app))
+				construir()
 			},
 			getString(if (toqueDirectoEn(paquete)) R.string.perf_app_toque_directo_si else R.string.perf_app_toque_directo_no) to {
 				val poner = !toqueDirectoEn(paquete)

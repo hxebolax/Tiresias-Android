@@ -37,6 +37,26 @@ class PropuestaIATest {
 	}
 
 	@Test
+	fun variasAccionesSeguidas() {
+		val p = PropuestaIA.leer("{\"accion\":\"tocar\",\"elemento\":2,\"quedan\":true,\"delicada\":false,\"explicacion\":\"Abrir Ajustes\"}")!!
+		assertTrue(p.quedan)
+		assertFalse(p.delicada)
+		assertTrue(PropuestaIA.leer("{\"accion\":\"tocar\",\"elemento\":2,\"quedan\":\"sí\",\"delicada\":\"true\"}")!!.let { it.quedan && it.delicada })
+		// Si la IA no lo dice, es una sola acción, como antes
+		assertFalse(PropuestaIA.leer("{\"accion\":\"tocar\",\"elemento\":2}")!!.quedan)
+		assertEquals(PropuestaIA.Tipo.ATRAS, PropuestaIA.leer("{\"accion\":\"atras\",\"quedan\":true}")!!.accion)
+		val fin = PropuestaIA.leer("{\"accion\":\"terminado\",\"explicacion\":\"Ya está\"}")!!
+		assertEquals(PropuestaIA.Tipo.TERMINADO, fin.accion)
+		assertTrue(fin.valida)
+	}
+
+	@Test
+	fun loDelicadoSePreguntaSiempre() {
+		for (s in listOf("Enviar", "Botón Envíar mensaje", "Eliminar cuenta", "Pagar 12 €", "Send", "Confirmar la compra")) assertTrue(s, PropuestaIA.pareceDelicada(s))
+		for (s in listOf("Jugar", "Ajustes", "Bluetooth, activado", "Siguiente", "Tarjetas", "")) assertFalse(s, PropuestaIA.pareceDelicada(s))
+	}
+
+	@Test
 	fun respuestasQueNoSirven() {
 		assertNull(PropuestaIA.leer("No sé qué hacer"))
 		assertNull(PropuestaIA.leer("{\"accion\":\"borrar_todo\"}"))

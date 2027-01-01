@@ -224,7 +224,9 @@ class Lector(val servicio: AccessibilityService, val voz: Voz, val sonidos: Soni
 	private fun zonasDelTeclado(teclado: AccessibilityWindowInfo?) {
 		// Con un menú o un diálogo de Tiresias abierto no hay zonas: va encima del teclado, y en la parte que lo tapa
 		// no se podía deslizar ni tocar dos veces (con la escritura rápida ahí no hay gestos; Blue-Sky)
-		val zona = teclado?.takeIf { !hayVentanaPropia() }?.let { android.graphics.Rect().also { r -> it.getBoundsInScreen(r) } }
+		// Salvo si en ese diálogo se escribe (preguntar a la IA, buscar, etiquetar): el teclado es para él y va por encima,
+		// y sin la zona la escritura rápida iba lenta y perdía letras (los toques seguidos se tomaban por gestos)
+		val zona = teclado?.takeIf { !hayVentanaPropia() || hayCampoPropio() }?.let { android.graphics.Rect().also { r -> it.getBoundsInScreen(r) } }
 		if (ajustes.toqueDirectoTeclado) gestos.zonaDirecta(zona)
 		// Con «Escritura rápida», Android explora al momento encima del teclado, sin esperar a ver si el toque es un
 		// gesto (el «retraso del foco al escribir» de TalkBack); ahí no hay gestos y se escribe al levantar el dedo
@@ -846,6 +848,8 @@ class Lector(val servicio: AccessibilityService, val voz: Voz, val sonidos: Soni
 	private var inicioRacha = 0L
 	/** Los toques del usuario y los «encima de» desde que arrancó el servicio (para el registro técnico). */
 	private var toquesTotales = 0L
+	/** Los toques del usuario hasta ahora (no los gestos que manda Tiresias): para parar algo al tocar la pantalla. */
+	val toquesDelUsuario: Long get() = toquesTotales
 	private var exploracionesTotales = 0L
 
 	/** Lo que hace el servicio cuando la exploración táctil se ha atascado (reiniciarla). */
@@ -2681,6 +2685,9 @@ class Lector(val servicio: AccessibilityService, val voz: Voz, val sonidos: Soni
 
 	/** Si hay un menú o un diálogo de Tiresias abierto (lo pone el servicio). */
 	var hayVentanaPropia: () -> Boolean = { false }
+
+	/** Si en el diálogo de Tiresias abierto se escribe con el teclado en pantalla (lo pone el servicio). */
+	var hayCampoPropio: () -> Boolean = { false }
 
 	/** La raíz del menú o el diálogo de Tiresias (no la cortina, que no tiene nada dentro). */
 	private fun raizPropia(): AccessibilityNodeInfo? = runCatching {

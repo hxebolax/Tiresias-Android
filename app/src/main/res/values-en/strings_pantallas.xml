@@ -497,6 +497,11 @@
 	<string name="partes_copiar_y_salir">Copy and exit</string>
 	<string name="partes_salir_sin_guardar">Exit without saving</string>
 	<string name="partes_seguir">Keep editing</string>
+	<string name="perf_escondido">what the app hides</string>
+	<string name="perf_app_escondido_no">Show what the app hides from screen readers</string>
+	<string name="perf_app_escondido_si">Stop showing what the app hides</string>
+	<string name="perf_app_escondido_puesto">In %1$s you can also reach what the app hides from screen readers. Some extra elements may appear</string>
+	<string name="perf_app_escondido_quitado">%1$s is navigated as usual again</string>
 	<string name="perf_app_toque_directo_no">Direct touch in the whole app (for games)</string>
 	<string name="perf_app_toque_directo_si">Remove direct touch from this app</string>
 	<string name="perf_app_toque_directo_puesto">When you open %1$s, touches will go to the app, without touch exploration or Tiresias gestures. The top and bottom bars can still be explored, and holding both volume keys turns it off.</string>

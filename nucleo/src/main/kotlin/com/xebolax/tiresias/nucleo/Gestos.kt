@@ -146,6 +146,8 @@ enum class Accion {
 	BLOQUEAR_TOQUES,
 	// 1.0.21 (foro 125, yanet): pasar al eco siguiente del teclado (el del braille con el teclado braille puesto)
 	ECO_SIGUIENTE,
+	// Recorrer también lo que la app de delante esconde a los lectores, hasta salir de ella o volver a pedirlo
+	VER_ESCONDIDO,
 }
 
 /** Lo que puede decir el gesto de estado («Hora, fecha y batería»), en el orden que se elija. */
@@ -156,7 +158,7 @@ object Listas {
 	/** El menú de Tiresias de fábrica. */
 	val MENU_TIRESIAS = listOf(
 		Accion.LEER_DESDE_ARRIBA, Accion.LEER_DESDE_AQUI, Accion.REPETIR, Accion.DELETREAR, Accion.COPIAR_ULTIMO,
-		Accion.LISTA_ELEMENTOS, Accion.BUSCAR, Accion.MENU_ACCIONES, Accion.MENU_EDICION, Accion.ETIQUETAR,
+		Accion.LISTA_ELEMENTOS, Accion.BUSCAR, Accion.MENU_ACCIONES, Accion.MENU_EDICION, Accion.ETIQUETAR, Accion.VER_ESCONDIDO,
 		Accion.DESCRIBIR_IA, Accion.PANTALLA_IA, Accion.PREGUNTAR_IA, Accion.ACTUAR_IA, Accion.DESCRIPCION_CONTINUA, Accion.TRADUCIR_IA, Accion.TRADUCIR_ULTIMO,
 		Accion.OCR_ELEMENTO, Accion.OCR_PANTALLA, Accion.PANTALLA_VIRTUAL,
 		Accion.HISTORIAL_HABLA, Accion.HISTORIAL_NOTIFICACIONES, Accion.LEER_PORTAPAPELES, Accion.HISTORIAL_PORTAPAPELES,

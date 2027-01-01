@@ -1352,6 +1352,8 @@ object Nodos {
 				if (n == foco) add("FOCO")
 				if (n in paradas) add("parada")
 				if (!n.isVisibleToUser) add("oculto")
+				// (solo salen con «Mostrar lo que la app esconde» en el perfil de la app)
+				if (!n.isImportantForAccessibility) add("noImportante")
 				if (n.isClickable) add("pulsable")
 				if (n.isLongClickable) add("mantenible")
 				if (n.isFocusable) add("enfocable")

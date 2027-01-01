@@ -110,7 +110,8 @@ android {
 			// Versión de pruebas: se instala junto a la normal y trae el registro de lo dicho y las órdenes de prueba
 			applicationIdSuffix = ".pruebas"
 			versionNameSuffix = "-pruebas"
-			buildConfigField("boolean", "PRUEBAS", "true")
+			// Con -PregistroPruebas=false, sin ese registro ni esas órdenes, como la de publicación: para usarla a diario
+			buildConfigField("boolean", "PRUEBAS", ((project.findProperty("registroPruebas") as String?)?.toBoolean() ?: true).toString())
 		}
 		release {
 			isMinifyEnabled = false

@@ -111,7 +111,8 @@ class ServicioTiresias : AccessibilityService() {
 			// El nivel cada cierto tiempo o cada tanto por ciento y la batería baja no dependen de los avisos del cargador
 			if (i?.action == Intent.ACTION_BATTERY_CHANGED) avisosBateria?.alCambiar(i, isInitialStickyBroadcast)
 			if (!l.ajustes.avisosCargador) return
-			val nivel = (i ?: registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))?.let { b ->
+			// Los avisos de enchufar y desenchufar no traen el nivel (se decía «Batería al -1 %»): se lee del último estado
+			val nivel = (i?.takeIf { it.action == Intent.ACTION_BATTERY_CHANGED } ?: registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)))?.let { b ->
 				val n = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
 				val m = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
 				if (n >= 0 && m > 0) n * 100 / m else -1
@@ -307,6 +308,7 @@ class ServicioTiresias : AccessibilityService() {
 		ventanas = vent
 		val l = Lector(this, v, s, vibracion)
 		l.hayVentanaPropia = { vent.hayAbierta }
+		l.hayCampoPropio = { vent.hayCampoAbierto }
 		lector = l
 		val ej = Ejecutor(l, vent) { suspendido -> configurar(suspendido) }
 		ejecutor = ej
@@ -503,6 +505,37 @@ class ServicioTiresias : AccessibilityService() {
 	}
 	private val principal = android.os.Handler(android.os.Looper.getMainLooper())
 
+	/** Si ahora se recorre también lo que la app de delante esconde a los lectores. */
+	@Volatile private var viendoEscondido = false
+
+	private fun quiereVerEscondido(): Boolean = runCatching {
+		escondidoAhora?.takeIf { it.first == paqueteActual }?.second ?: lector?.perfiles?.verEscondido(paqueteActual)
+	}.getOrNull() == true
+
+	/** Lo pedido con la acción «Mostrar u ocultar lo que la app esconde», y en qué app: manda sobre su perfil hasta salir de ella. */
+	@Volatile private var escondidoAhora: Pair<String, Boolean>? = null
+
+	/** Muestra lo que la app de delante esconde a los lectores, o deja de mostrarlo, sin tocar su perfil. */
+	fun alternarEscondido(): Boolean {
+		val l = lector ?: return false
+		val app = paqueteActual ?: return false
+		val ver = !quiereVerEscondido()
+		escondidoAhora = app to ver
+		revisarEscondido()
+		l.decir(if (ver) R.string.escondido_visible else R.string.escondido_normal)
+		return true
+	}
+
+	/** Al cambiar de app, o su perfil: se pide a Android lo que esconde, o se deja de pedir, y se olvida lo ya mirado. */
+	private fun revisarEscondido() {
+		if (suspendidoAhora || quiereVerEscondido() == viendoEscondido) return
+		principal.post {
+			if (suspendidoAhora || quiereVerEscondido() == viendoEscondido) return@post
+			configurar(false)
+			lector?.let { l -> l.manejador.post { l.olvidarCaches() } }
+		}
+	}
+
 	/** Pone la configuración del servicio. Suspendido: sin exploración táctil ni gestos (solo las teclas de volumen). */
 	private fun configurar(suspendido: Boolean) {
 		suspendidoAhora = suspendido
@@ -527,6 +560,11 @@ class ServicioTiresias : AccessibilityService() {
 			}
 			if (Build.VERSION.SDK_INT >= 31) banderas = banderas or AccessibilityServiceInfo.FLAG_REQUEST_2_FINGER_PASSTHROUGH
 		}
+		// Lo que la app de delante marca como no importante para la accesibilidad, si su perfil lo pide: sin esto, Android
+		// ni da esos elementos ni avisa de lo que se escribe en ellos
+		val escondido = quiereVerEscondido()
+		if (escondido) banderas = banderas or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+		viendoEscondido = escondido
 		info.flags = banderas
 		info.eventTypes = if (suspendido) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else AccessibilityEvent.TYPES_ALL_MASK
 		info.notificationTimeout = 0
@@ -578,6 +616,8 @@ class ServicioTiresias : AccessibilityService() {
 					// La persiana o el panel de volumen encima de una app: al cerrarse hay que volver a lo de esa app
 					appBajoSistema = if (paquete == SISTEMA) (if (paqueteActual != SISTEMA) paqueteActual else appBajoSistema) else null
 					paqueteActual = paquete
+					// Otra app de verdad (no la persiana): lo pedido para la de antes se acaba
+					if (paquete != SISTEMA && escondidoAhora?.first != paquete) escondidoAhora = null
 					revisarAgitar()
 					l.gestos.alCambiarApp(paquete)
 					l.perfiles.alCambiarApp(paquete)
@@ -602,6 +642,7 @@ class ServicioTiresias : AccessibilityService() {
 				}
 			}
 		}
+		if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) revisarEscondido()
 		l.alEvento(e)
 	}
 

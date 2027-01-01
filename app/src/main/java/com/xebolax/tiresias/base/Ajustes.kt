@@ -352,6 +352,9 @@ class Ajustes(contexto: Context) {
 		get() = com.xebolax.tiresias.nucleo.Listas.leer(cadena(Claves.ORDEN_PARTES, ""), Parte.entries.toTypedArray(), Verbosidad.ORDEN_NORMAL)
 		set(v) = poner(Claves.ORDEN_PARTES, com.xebolax.tiresias.nucleo.Listas.escribir(v))
 
+	/** Decir las letras y los números al escribir una contraseña, aunque el sistema no las enseñe (si el campo los da). */
+	val decirContrasenas: Boolean get() = logico("decir_contrasenas", false)
+
 	/** En el teclado en pantalla, la tecla se escribe al levantar el dedo (sin doble toque). */
 	val escribirAlLevantar: Boolean get() = logico(Claves.ESCRIBIR_AL_LEVANTAR, false)
 

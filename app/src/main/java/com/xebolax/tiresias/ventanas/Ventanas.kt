@@ -37,6 +37,12 @@ class Ventanas(private val servicio: AccessibilityService) {
 
 	val hayAbierta: Boolean get() = abierta?.isShowing == true
 
+	/** El diálogo abierto en el que se escribe ([pedirTexto]): el teclado en pantalla es para él y va por encima. */
+	@Volatile private var conCampo: AlertDialog? = null
+
+	/** Si lo que hay abierto es un diálogo en el que se escribe. */
+	val hayCampoAbierto: Boolean get() = conCampo?.let { it === abierta && it.isShowing } == true
+
 	/**
 	 * El contexto de las ventanas: el del propio servicio (es el que tiene permiso
 	 * para poner ventanas de accesibilidad), con el tema y el idioma de Tiresias.
@@ -50,6 +56,7 @@ class Ventanas(private val servicio: AccessibilityService) {
 			d.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
 			d.setOnDismissListener {
 				if (abierta === d) abierta = null
+				if (conCampo === d) conCampo = null
 				alCerrar()
 			}
 			abierta?.dismiss()
@@ -115,6 +122,7 @@ class Ventanas(private val servicio: AccessibilityService) {
 			d.dismiss()
 			true
 		}
+		conCampo = d
 		mostrar(d) {
 			val texto = aceptado
 			if (texto != null) alAceptar(texto) else alCancelar()

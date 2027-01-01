@@ -696,8 +696,11 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 
 	/**
 	 * El usuario dice qué quiere hacer («pulsa jugar», «escribe hola en el
-	 * mensaje»); la IA mira la captura y la lista de elementos y propone UNA
-	 * acción. Tiresias la explica y solo la hace si el usuario la confirma. Sirve
+	 * mensaje»); la IA mira la captura y la lista de elementos y propone la
+	 * acción siguiente. Tiresias la explica y la hace si el usuario la confirma; si
+	 * hacen falta más, le vuelve a preguntar con la pantalla nueva, todas las veces
+	 * que haga falta. El usuario puede confirmar cada una o dejar que siga sola: lo
+	 * delicado (enviar, pagar, borrar) se pregunta siempre, y tocar la pantalla la para. Sirve
 	 * para los controles que no se pueden alcanzar de otra forma (juegos, apps
 	 * sin accesibilidad). Nunca escribe en campos de contraseña.
 	 */
@@ -715,13 +718,40 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 		ventanas.pedirTexto(t.getString(R.string.actuar_titulo), t.getString(R.string.actuar_pista), alCancelar = {
 			previo?.let { lector.manejador.postDelayed({ if (Nodos.vivo(it)) lector.enfocar(it, null) }, 250) }
 		}) { peticion ->
-			if (peticion.isNotBlank()) lector.manejador.postDelayed({ confirmarEnvio(proveedor) { proponer(proveedor, peticion) } }, 400)
+			if (peticion.isNotBlank()) lector.manejador.postDelayed({ confirmarEnvio(proveedor) { proponer(Tarea(proveedor, peticion)) } }, 400)
 		}
 		return true
 	}
 
-	private fun proponer(proveedor: AsistenteIA.Proveedor, peticion: String) {
-		val raiz = lector.raiz() ?: return
+	/** Lo que se ha pedido a la IA y por dónde va. Solo se toca en el hilo del lector. */
+	private class Tarea(val proveedor: AsistenteIA.Proveedor, val peticion: String) {
+		/** Lo ya intentado, para contárselo a la IA en la pregunta siguiente. */
+		val pasos = ArrayList<String>()
+		/** Si el usuario ha dicho que siga sin preguntar. */
+		var seguida = false
+		/** Los toques del usuario al dejarla seguir: si hay uno nuevo, quiere pararla. */
+		var toques = 0L
+		/** Las acciones hechas desde la última vez que se preguntó, y los fallos seguidos. */
+		var sinPreguntar = 0
+		var fallos = 0
+	}
+
+	/** Si el usuario ha tocado la pantalla mientras la IA seguía sola: se para y se dice. */
+	private fun parada(tarea: Tarea): Boolean {
+		if (!tarea.seguida || lector.toquesDelUsuario == tarea.toques) return false
+		lector.decir(R.string.actuar_parada)
+		return true
+	}
+
+	private fun proponer(tarea: Tarea) {
+		if (parada(tarea)) return
+		// En cada paso: la pantalla puede haber pasado a una con contraseñas o datos sensibles, que no se mandan
+		if (!necesitaCaptura()) return
+		val proveedor = tarea.proveedor
+		val raiz = lector.raiz() ?: run {
+			lector.decir(R.string.actuar_nada)
+			return
+		}
 		val ancho = servicio.resources.displayMetrics.widthPixels.coerceAtLeast(1)
 		val alto = servicio.resources.displayMetrics.heightPixels.coerceAtLeast(1)
 		// Los elementos con los que se puede hacer algo, numerados, con su sitio de 0 a 1000
@@ -731,7 +761,8 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 			"${i + 1}. ${lector.textoElemento(n)} [${r.left * 1000 / ancho},${r.top * 1000 / alto},${r.right * 1000 / ancho},${r.bottom * 1000 / alto}]"
 		}.joinToString("\n")
 		espera.empezar()
-		lector.decir(t.getString(R.string.ia_pensando, AsistenteIA.nombre(servicio, proveedor)), Modo.INTERRUMPIR)
+		if (tarea.pasos.isEmpty()) lector.decir(t.getString(R.string.ia_pensando, AsistenteIA.nombre(servicio, proveedor)), Modo.INTERRUMPIR)
+		val hechos = tarea.pasos.takeLast(MAXIMO_PASOS_CONTADOS).joinToString("\n") { "- $it" }.ifEmpty { t.getString(R.string.actuar_sin_pasos) }
 		trabajo.execute {
 			try {
 				val captura = capturar() ?: run {
@@ -741,11 +772,11 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 				}
 				val archivo = jpeg(captura)
 				captura.recycle()
-				val pregunta = t.getString(R.string.actuar_peticion, peticion, lista.ifEmpty { t.getString(R.string.actuar_sin_elementos) })
+				val pregunta = t.getString(R.string.actuar_peticion, tarea.peticion, lista.ifEmpty { t.getString(R.string.actuar_sin_elementos) }, hechos)
 				val respuesta = AsistenteIA.preguntar(servicio, proveedor, listOf(AsistenteIA.Mensaje(true, t.getString(R.string.actuar_instrucciones) + "\n\n" + pregunta)), archivo)
 				archivo.delete()
 				val p = PropuestaIA.leer(respuesta)
-				lector.manejador.post { confirmarPropuesta(p, elementos, respuesta) }
+				lector.manejador.post { confirmarPropuesta(tarea, p, elementos, respuesta) }
 			} catch (e: AsistenteIA.ErrorIA) {
 				lector.manejador.post { lector.decir(e.message.orEmpty()) }
 			} catch (e: Exception) {
@@ -757,13 +788,18 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 		}
 	}
 
-	private fun confirmarPropuesta(p: PropuestaIA?, elementos: List<android.view.accessibility.AccessibilityNodeInfo>, respuesta: String) {
+	private fun confirmarPropuesta(tarea: Tarea, p: PropuestaIA?, elementos: List<android.view.accessibility.AccessibilityNodeInfo>, respuesta: String) {
+		if (parada(tarea)) return
 		if (p == null || !p.valida) {
 			ventanas.mensaje(t.getString(R.string.actuar_titulo), t.getString(R.string.actuar_no_entendida, respuesta.take(300)))
 			return
 		}
 		if (p.accion == PropuestaIA.Tipo.NINGUNA) {
 			ventanas.mensaje(t.getString(R.string.actuar_titulo), p.explicacion.ifEmpty { t.getString(R.string.actuar_nada) })
+			return
+		}
+		if (p.accion == PropuestaIA.Tipo.TERMINADO) {
+			terminada(p.explicacion)
 			return
 		}
 		val nodo = p.elemento?.let { elementos.getOrNull(it - 1) }
@@ -780,15 +816,39 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 			PropuestaIA.Tipo.MANTENER -> nodo?.let { t.getString(R.string.actuar_mantener, lector.textoElemento(it)) } ?: t.getString(R.string.actuar_mantener_punto)
 			PropuestaIA.Tipo.ESCRIBIR -> t.getString(R.string.actuar_escribir, p.texto.orEmpty(), nodo?.let { lector.textoElemento(it) }.orEmpty())
 			PropuestaIA.Tipo.DESPLAZAR -> t.getString(R.string.actuar_desplazar)
-			PropuestaIA.Tipo.NINGUNA -> ""
+			PropuestaIA.Tipo.ATRAS -> t.getString(R.string.actuar_atras)
+			PropuestaIA.Tipo.TERMINADO, PropuestaIA.Tipo.NINGUNA -> ""
 		}
 		val titulo = listOf(p.explicacion, que).filter { it.isNotBlank() }.joinToString(". ")
-		ventanas.lista(titulo, listOf(t.getString(R.string.actuar_hacerlo), t.getString(R.string.cancelar))) { i ->
-			if (i == 0) lector.manejador.postDelayed({ hacerPropuesta(p, nodo) }, 400)
+		// (lo que se escribe no cuenta: «escribe que te llamo luego» no llama a nadie)
+		val pulsa = p.accion == PropuestaIA.Tipo.TOCAR || p.accion == PropuestaIA.Tipo.MANTENER
+		val delicada = p.delicada || (pulsa && PropuestaIA.pareceDelicada(titulo))
+		if (tarea.seguida && !delicada && tarea.sinPreguntar < PASOS_SIN_PREGUNTAR) {
+			lector.decir(que, Modo.INTERRUMPIR)
+			lector.manejador.postDelayed({ if (!parada(tarea)) hacerPropuesta(tarea, p, nodo, que) }, ANTES_DE_HACER_MS)
+			return
+		}
+		// Una sola acción: hacerla o no, como siempre. Si quedan más, también dejar que siga sola
+		val opciones = if (p.quedan) listOf(R.string.actuar_hacerlo, R.string.actuar_seguir, R.string.cancelar) else listOf(R.string.actuar_hacerlo, R.string.cancelar)
+		ventanas.lista(titulo, opciones.map { t.getString(it) }) { i ->
+			val elegida = opciones[i]
+			if (elegida == R.string.cancelar) return@lista
+			lector.manejador.postDelayed({
+				// (con «Hacerlo» en mitad de una tarea que seguía sola, se vuelve a preguntar en cada paso)
+				tarea.seguida = elegida == R.string.actuar_seguir
+				tarea.toques = lector.toquesDelUsuario
+				tarea.sinPreguntar = 0
+				hacerPropuesta(tarea, p, nodo, que)
+			}, 400)
 		}
 	}
 
-	private fun hacerPropuesta(p: PropuestaIA, nodo: android.view.accessibility.AccessibilityNodeInfo?) {
+	private fun terminada(explicacion: String) {
+		lector.sonidos.tocar(Sonido.ACTIVAR)
+		lector.decir(listOf(t.getString(R.string.actuar_terminado), explicacion).filter { it.isNotBlank() }.joinToString(". "))
+	}
+
+	private fun hacerPropuesta(tarea: Tarea, p: PropuestaIA, nodo: android.view.accessibility.AccessibilityNodeInfo?, que: String) {
 		val ancho = servicio.resources.displayMetrics.widthPixels
 		val alto = servicio.resources.displayMetrics.heightPixels
 		val punto = if (nodo != null) Nodos.limites(nodo).let { android.graphics.PointF(it.exactCenterX(), it.exactCenterY()) }
@@ -801,10 +861,20 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 				android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, p.texto) },
 			)
 			PropuestaIA.Tipo.DESPLAZAR -> deslizar(p.direccion ?: PropuestaIA.Direccion.ABAJO, ancho, alto)
-			PropuestaIA.Tipo.NINGUNA -> false
+			PropuestaIA.Tipo.ATRAS -> servicio.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+			PropuestaIA.Tipo.TERMINADO, PropuestaIA.Tipo.NINGUNA -> false
 		}
 		lector.sonidos.tocar(if (hecho) Sonido.ACTIVAR else Sonido.ERROR)
-		if (!hecho) lector.decir(R.string.actuar_no_hecho)
+		tarea.pasos += if (hecho) que else t.getString(R.string.actuar_paso_fallido, que)
+		tarea.sinPreguntar++
+		tarea.fallos = if (hecho) 0 else tarea.fallos + 1
+		// Un fallo suelto se le cuenta a la IA, que puede probar de otra forma; dos seguidos, se deja
+		if (!hecho && (!p.quedan || tarea.fallos >= MAXIMO_FALLOS)) {
+			lector.decir(R.string.actuar_no_hecho)
+			return
+		}
+		if (p.quedan) lector.manejador.postDelayed({ proponer(tarea) }, TRAS_HACER_MS)
+		else if (tarea.pasos.size > 1) terminada("")
 	}
 
 	/** Toca (o mantiene pulsado [ms]) el punto [p] de la pantalla. */
@@ -849,6 +919,13 @@ class Vision(private val lector: Lector, private val ventanas: Ventanas) {
 		/** Lado de la captura en la descripción continua: más pequeña, más rápida. */
 		private const val LADO_CONTINUA = 1024
 		private const val MAXIMO_ELEMENTOS = 80
+		/** Pedir a la IA que haga algo: cada cuántas acciones seguidas se pregunta si sigue (cada una es una consulta a la IA). */
+		private const val PASOS_SIN_PREGUNTAR = 20
+		private const val MAXIMO_PASOS_CONTADOS = 30
+		private const val MAXIMO_FALLOS = 2
+		/** Para oír qué va a hacer y poder pararla, y lo que se espera a que la pantalla cambie. */
+		private const val ANTES_DE_HACER_MS = 1200L
+		private const val TRAS_HACER_MS = 1800L
 		/** Celdas de la rejilla que tienen que cambiar para volver a describir. */
 		private const val CELDAS_CAMBIO = 6
 	}

@@ -56,6 +56,39 @@ class SegmentosTest {
 	}
 
 	@Test
+	fun textoAnteriorSiElCursorLlegaAntes() {
+		fun dicho(guardado: String?, porCursor: Boolean, antes: String?, aviso: String?, despues: String) =
+			Edicion.cambio(Edicion.anterior(guardado, porCursor, antes, aviso, despues), despues)
+		// Lo normal: lo guardado, aunque la app mande mal el suyo
+		assertEquals(CambioTexto.Escrito("a"), dicho("hol", false, null, "xx", "hola"))
+		// Campo nuevo o sin nodo (escondido por la app): lo que manda la app
+		assertEquals(CambioTexto.Escrito("5"), dicho(null, false, null, "1", "15"))
+		assertEquals(CambioTexto.Escrito("1"), dicho(null, false, null, null, "1"))
+		// El aviso del cursor llegó antes, ya con la letra
+		assertEquals(CambioTexto.Escrito("a"), dicho("hola", true, "hol", null, "hola"))
+		assertEquals(CambioTexto.Escrito("a"), dicho("hola", true, null, "hol", "hola"))
+		assertEquals(CambioTexto.Borrado("a"), dicho("hol", true, "hola", "hola", "hol"))
+		// El mismo aviso de texto dos veces: una sola vez
+		assertEquals(CambioTexto.SinCambios, dicho("hola", false, null, "hol", "hola"))
+	}
+
+	@Test
+	fun elPinSeDiceEnCadaNumero() {
+		// Así lo manda un campo que enseña lo último: antes, desde el segundo número era un cambio y no se decía
+		val pasos = listOf("", "1", "•2", "••3", "•••4")
+		assertEquals(listOf("1", "2", "3", "4"), pasos.zipWithNext { a, d -> (Edicion.cambioContrasena(a, d, a.length) as CambioTexto.Escrito).texto })
+		// Tapado del todo: se sabe que se ha escrito, no qué
+		val t = (Edicion.cambioContrasena("••", "•••", 2) as CambioTexto.Escrito).texto
+		assertTrue(Edicion.tapado(t))
+		assertEquals(1, t.length)
+		// Se tapa lo último (solo cambia eso): nada que decir
+		assertEquals(CambioTexto.SinCambios, Edicion.cambioContrasena("•2", "••", 0))
+		assertEquals(CambioTexto.Borrado("•"), Edicion.cambioContrasena("••3", "••", 2))
+		// La app da mal el sitio
+		assertEquals(CambioTexto.Escrito("c"), Edicion.cambioContrasena("ab", "abc", 99))
+	}
+
+	@Test
 	fun filtroRepetidos() {
 		val f = FiltroRepetidos(ventanaMs = 700, maximoPorSegundo = 3)
 		assertTrue(f.pasa("a", "Hola", 0))

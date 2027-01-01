@@ -503,6 +503,11 @@
 	<string name="partes_copiar_y_salir">Copiar y salir</string>
 	<string name="partes_salir_sin_guardar">Salir sin guardar</string>
 	<string name="partes_seguir">Seguir editando</string>
+	<string name="perf_escondido">lo que la app esconde</string>
+	<string name="perf_app_escondido_no">Mostrar lo que la app esconde a los lectores</string>
+	<string name="perf_app_escondido_si">Dejar de mostrar lo que la app esconde</string>
+	<string name="perf_app_escondido_puesto">En %1$s se recorre también lo que la app esconde a los lectores. Puede salir algún elemento de más</string>
+	<string name="perf_app_escondido_quitado">%1$s vuelve a recorrerse como siempre</string>
 	<string name="perf_app_toque_directo_no">Toque directo en toda la app (para juegos)</string>
 	<string name="perf_app_toque_directo_si">Quitar el toque directo de esta app</string>
 	<string name="perf_app_toque_directo_puesto">Al entrar en %1$s, los toques irán a la app, sin exploración ni gestos de Tiresias. Las barras de arriba y de abajo se siguen explorando, y las dos teclas de volumen mantenidas lo quitan.</string>

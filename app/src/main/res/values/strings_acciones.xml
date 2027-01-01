@@ -318,6 +318,9 @@
 	<string name="accion_llamada_contestar">Descolgar la llamada</string>
 	<string name="accion_llamada_rechazar">Rechazar la llamada</string>
 	<string name="accion_estado_y_avisos">Hora, batería, conexión y avisos</string>
+	<string name="accion_ver_escondido">Mostrar u ocultar lo que la app esconde a los lectores</string>
+	<string name="escondido_visible">Se ve también lo que la app esconde. Al salir de ella se quita solo</string>
+	<string name="escondido_normal">Ya no se ve lo que la app esconde</string>
 	<string name="accion_estructura_pantalla">Copiar la estructura de la pantalla, sin textos (para contar un fallo)</string>
 	<string name="accion_modo_edicion">Modo edición (moverse por letras, palabras, frases y párrafos, y seleccionar)</string>
 	<string name="accion_edicion_por_partes">Edición por partes</string>

@@ -154,6 +154,7 @@ class Ejecutor(private val lector: Lector, private val ventanas: Ventanas, priva
 		} ?: false.also { lector.decir(R.string.portapapeles_nada_que_anadir) }
 		Accion.COPIAR_LISTA -> copiarLista()
 		Accion.ESTRUCTURA_PANTALLA -> copiarEstructura()
+		Accion.VER_ESCONDIDO -> com.xebolax.tiresias.servicio.ServicioTiresias.instancia?.alternarEscondido() ?: false
 		Accion.MODO_EDICION -> lector.modoEdicion.alternar()
 		Accion.EDICION_POR_PARTES -> edicionPorPartes()
 		Accion.EDITOR_TEXTO -> editorTexto()

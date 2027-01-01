@@ -33,9 +33,10 @@
 	<!-- Con el SOS del modo senior, la última ubicación conocida en el SMS (opcional, se pide al activarlo) -->
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-	<!-- Sacar al Escritorio de Tiresias de Inicio si se rompe: solo entre APK con la misma firma -->
-	<permission android:name="com.xebolax.tiresias.permission.ESCRITORIO" android:protectionLevel="signature" />
-	<uses-permission android:name="com.xebolax.tiresias.permission.ESCRITORIO" />
+	<!-- Sacar al Escritorio de Tiresias de Inicio si se rompe: solo entre APK con la misma firma.
+	     Con el nombre del paquete: si no, la variante de pruebas no se instala junto a la normal (permiso duplicado) -->
+	<permission android:name="${applicationId}.permission.ESCRITORIO" android:protectionLevel="signature" />
+	<uses-permission android:name="${applicationId}.permission.ESCRITORIO" />
 	<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 	<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 	<!-- USB y Bluetooth son opcionales: Tiresias se instala en cualquier móvil -->

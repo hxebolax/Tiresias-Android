@@ -82,6 +82,9 @@
 	</string-array>
 	<string name="aj_eco">Keyboard echo</string>
 
+	<string name="aj_decir_contrasenas">Speak what you type in passwords and PINs</string>
+	<string name="aj_decir_contrasenas_res">Out loud, each letter or number, if the field shows it as you type. Better with headphones. When off, it says “dot” unless the phone shows passwords as you type</string>
+
 	<string name="aj_recordar_foco">Return to where I was</string>
 	<string name="aj_recordar_foco_res">When you return to a screen (also with Back), focus goes back to the item you were on</string>
 	<string name="aj_dar_vuelta">Wrap around at the end</string>

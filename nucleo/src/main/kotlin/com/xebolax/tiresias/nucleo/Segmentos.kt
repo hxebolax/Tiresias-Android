@@ -163,6 +163,40 @@ object Edicion {
 		}
 	}
 
+	/**
+	 * El texto que había antes de un cambio que deja [despues]: el [guardado] de ese campo o, si no hay, el que manda la
+	 * app ([delAviso]). Si lo guardado ya es [despues] porque el aviso del cursor llegó antes que el de lo escrito
+	 * ([porCursor]), no sirve (parecía que no había cambiado nada y no se decía la letra): vale el de antes del cursor
+	 * ([antesDelCursor]) o el de la app. Un aviso de texto repetido sigue sin decirse.
+	 */
+	fun anterior(guardado: String?, porCursor: Boolean, antesDelCursor: String?, delAviso: String?, despues: String): String = when {
+		guardado == null -> delAviso.orEmpty()
+		guardado == despues && porCursor -> antesDelCursor ?: delAviso ?: guardado
+		else -> guardado
+	}
+
+	/** Con lo que los campos tapan lo escrito en una contraseña. */
+	private val TAPADOS = setOf('•', '●', '∙', '·', '⦁', '*', '\u2981')
+
+	/** Si [texto] está tapado entero (no se sabe qué es). */
+	fun tapado(texto: String): Boolean = texto.isEmpty() || texto.all { it in TAPADOS }
+
+	/**
+	 * Lo mismo en una contraseña. El campo enseña un momento lo último escrito y lo tapa al escribir lo siguiente («1»,
+	 * «•2», «••3»): comparando las letras parecía que se cambiaba una por otra y no se decía nada desde la segunda (el
+	 * PIN que piden las apps en un Samsung). Por eso aquí solo cuenta cuántas hay. Lo escrito sale tal como lo da el
+	 * campo: la letra, si la enseña, o lo que la tapa. [desde] es donde la app dice que se ha escrito.
+	 */
+	fun cambioContrasena(antes: String, despues: String, desde: Int): CambioTexto {
+		val n = despues.length - antes.length
+		if (n == 0) return CambioTexto.SinCambios
+		if (n < 0) return CambioTexto.Borrado("•".repeat(-n))
+		val aLaVista = despues.filterNot { it in TAPADOS }
+		if (aLaVista.length == n) return CambioTexto.Escrito(aLaVista)
+		val a = if (desde in 0..despues.length - n) desde else despues.length - n
+		return CambioTexto.Escrito(despues.substring(a, a + n))
+	}
+
 	/** La palabra que se acaba de terminar al escribir [despues] con el cursor en [cursor], para el eco por palabras. */
 	fun palabraTerminada(despues: String, cursor: Int): String? {
 		if (cursor <= 0 || cursor > despues.length) return null
